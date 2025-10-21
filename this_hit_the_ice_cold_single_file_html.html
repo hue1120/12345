@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>This Hit the Ice Cold — 破冰遊戲庫</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#fff8f0;
+      --card:#ffffff;
+      --accent:#ff7aa2;
+      --accent-2:#6ec6ff;
+      --muted:#6b7280;
+      --glass: rgba(255,255,255,0.7);
+      --shadow: 0 6px 18px rgba(13,20,30,0.08);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Baloo 2', 'Noto Sans TC', sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fff);min-height:100vh;color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+
+    header{display:flex;gap:18px;align-items:center}
+    .logo{width:84px;height:84px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;box-shadow:var(--shadow)}
+    h1{font-family:'Baloo 2';margin:0;font-size:28px}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+
+    .controls{display:flex;gap:12px;align-items:center;margin:18px 0}
+    .search{flex:1;display:flex;gap:8px}
+    input[type=search]{flex:1;padding:10px 12px;border-radius:12px;border:1px solid #eee;background:var(--card);box-shadow:var(--shadow);outline:none}
+    .select, .btn{padding:10px 12px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;font-weight:600}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .card .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .pill{font-size:12px;padding:6px 8px;border-radius:999px;background:linear-gradient(90deg,rgba(255,122,162,0.12),rgba(110,198,255,0.12));color:var(--muted)}
+    .title{font-weight:700;margin:0 0 6px}
+    .desc{margin:0;color:var(--muted);font-size:14px}
+
+    .card-footer{display:flex;gap:8px;margin-top:12px}
+    .tiny{font-size:13px;color:var(--muted)}
+    .action{margin-left:auto;display:flex;gap:8px}
+
+    footer{margin-top:24px;padding:12px;border-radius:12px;background:var(--glass);backdrop-filter:blur(6px);display:flex;justify-content:space-between;align-items:center}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(8,10,20,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{width:100%;max-width:720px;background:var(--card);border-radius:14px;padding:18px;box-shadow:0 30px 60px rgba(10,12,30,0.25)}
+    .modal h3{margin:0 0 8px}
+    .rules{font-size:15px;color:var(--muted);line-height:1.6}
+
+    /* playful badges */
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:600}
+    .badge.easy{background:#e6fffb;color:#066a6a}
+    .badge.fast{background:#fff4e6;color:#8a4b00}
+
+    /* responsive tweaks */
+    @media (max-width:520px){h1{font-size:22px}.logo{width:64px;height:64px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">ICE<br>BREAK</div>
+      <div>
+        <h1>This Hit the Ice Cold</h1>
+        <p class="lead">針對 16–25 歲：活潑趣味的破冰 &amp; 團康遊戲集，快速打破尷尬、促進互動。</p>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="搜尋與篩選">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋遊戲名稱、風格或時間（例如：快、合作）" aria-label="搜尋遊戲">
+        <button class="select" id="filterBtn" title="篩選">篩選</button>
+      </div>
+      <select id="playerFilter" class="select" aria-label="玩家人數">
+        <option value="any">所有人數</option>
+        <option value="2">2 人</option>
+        <option value="4">4-8 人</option>
+        <option value="8">8+ 人</option>
+      </select>
+      <button class="btn primary" id="randomBtn">挑選一個遊戲 🎲</button>
+    </section>
+
+    <main>
+      <section class="grid" id="gamesGrid" aria-live="polite">
+        <!-- cards populated by JS -->
+      </section>
+    </main>
+
+    <footer>
+      <div>
+        <strong>目標：</strong>快速破冰 · 提升團體參與感 · 用遊戲打開話題
+      </div>
+      <div class="tiny">對象：16–25 歲 · 風格：活潑趣味</div>
+    </footer>
+  </div>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">遊戲名稱</h3>
+      <div class="rules" id="modalContent"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+        <button class="btn" id="closeModal">關閉</button>
+        <button class="btn primary" id="startTimer">開始計時</button>
+        <div style="margin-left:auto" id="timerDisplay"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Sample game data tailored to the brief (16-25, playful, team-friendly) */
+    const GAMES = [
+      {
+        id: 'name-tag-rush',
+        name: '名牌衝衝衝',
+        short: '快速認識彼此，靠提示猜名字 & 興趣。',
+        players: '4-12',
+        time: '10–20 min',
+        difficulty: '簡單',
+        tags: ['合作','快速'],
+        rules: `1. 每人寫下 3 個喜歡的東西（例如：電影、食物、音樂）。\n2. 隨機交換名牌，輪流念出自己拿到名牌上的三項線索。\n3. 其他人要在 30 秒內猜出原本的擁有者並說出一件共同話題。\n提示：主持人可做小獎勵鼓勵發言。`,
+        badge: 'fast'
+      },
+      {
+        id: 'two-truths',
+        name: '兩真一假',
+        short: '用三件事快速認識新朋友，適合破冰。',
+        players: '3-20',
+        time: '10–25 min',
+        difficulty: '簡單',
+        tags: ['個人','對話'],
+        rules: `1. 每人想出 2 件真事 + 1 件假事（順序隨意）。\n2. 輪流念出三件事。\n3. 其他人投票誰是假的，並說明為什麼。\n4. 揭曉後可延伸問更多細節，製造話題。`,
+        badge: 'easy'
+      },
+      {
+        id: 'human-knot',
+        name: '人體結',
+        short: '肢體互動＋團隊合作，適合想動一動的時刻。',
+        players: '6-20',
+        time: '10–15 min',
+        difficulty: '中等',
+        tags: ['肢體','團隊'],
+        rules: `1. 參與者圍成圈，雙手隨機抓住兩位不同人的手。\n2. 不鬆手，團隊嘗試解開成一個圈或多個圈。\n3. 若卡住，允許講策略但不可放手。\n4. 可設計計時或競賽。`,
+        badge: ''
+      },
+      {
+        id: 'would-you-rather',
+        name: '你會比較想…',
+        short: '輕鬆又好笑的選擇題，適合引發討論。',
+        players: '2-20',
+        time: '5–15 min',
+        difficulty: '很簡單',
+        tags: ['對話','搞笑'],
+        rules: `1. 主持人提出兩個選項（例如：永遠吃甜的還是辣的）。\n2. 一次讓一個人或整組選擇並解釋原因。\n3. 可以讓不同小組對抗，票最多的得分。`,
+        badge: 'fast'
+      },
+      {
+        id: 'mingle-bingo',
+        name: '社交賓果 (Mingle Bingo)',
+        short: '把賓果結合互動，鼓勵走動與提問。',
+        players: '6-30',
+        time: '15–30 min',
+        difficulty: '簡單',
+        tags: ['走動','互動'],
+        rules: `1. 準備賓果格（例如：曾到過日本、會彈吉他、有寵物等）。\n2. 參與者需找到符合格子的不同人簽名。\n3. 連成一線即可喊賓果並分享人與故事。`,
+        badge: 'easy'
+      }
+    ];
+
+    // Accessibility helpers
+    const gamesGrid = document.getElementById('gamesGrid');
+    const qInput = document.getElementById('q');
+    const playerFilter = document.getElementById('playerFilter');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
+    const closeModal = document.getElementById('closeModal');
+    const startTimer = document.getElementById('startTimer');
+    const timerDisplay = document.getElementById('timerDisplay');
+
+    function renderGames(list){
+      gamesGrid.innerHTML = '';
+      list.forEach(g => {
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="meta">
+            <div class="pill">${g.players} · ${g.time}</div>
+            <div class="pill">${g.tags.join(' · ')}</div>
+          </div>
+          <h2 class="title">${g.name}</h2>
+          <p class="desc">${g.short}</p>
+          <div class="card-footer">
+            <div class="tiny">難度：${g.difficulty}</div>
+            <div class="action">
+              <button class="btn" data-action="view" data-id="${g.id}">檢視規則</button>
+              <button class="btn" data-action="share" data-id="${g.id}">分享</button>
+            </div>
+          </div>
+        `;
+        gamesGrid.appendChild(el);
+      })
+    }
+
+    // initial render
+    renderGames(GAMES);
+
+    // Search + filter
+    function applyFilters(){
+      const q = qInput.value.trim().toLowerCase();
+      const pf = playerFilter.value;
+      const out = GAMES.filter(g => {
+        const matchQ = q === '' || (g.name+g.short+g.tags.join(' ')).toLowerCase().includes(q);
+        let matchP = true;
+        if(pf === '2') matchP = g.players.includes('2') && !g.players.includes('6');
+        if(pf === '4') matchP = g.players.includes('4') || g.players.includes('6') || g.players.includes('8');
+        if(pf === '8') matchP = g.players.includes('8') || g.players.includes('20');
+        return matchQ && matchP;
+      })
+      renderGames(out);
+    }
+
+    qInput.addEventListener('input', applyFilters);
+    playerFilter.addEventListener('change', applyFilters);
+
+    // event delegation for cards
+    gamesGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const game = GAMES.find(x => x.id === id);
+      if(action === 'view') openModal(game);
+      if(action === 'share') shareGame(game);
+    });
+
+    // modal functions
+    function openModal(game){
+      modalTitle.textContent = game.name;
+      modalContent.textContent = game.rules;
+      modal.style.display = 'flex';
+      modal.querySelector('.modal').focus();
+      // store current game for timer
+      modal.dataset.current = game.id;
+      timerDisplay.textContent = '';
+    }
+    function closeModalFn(){
+      modal.style.display = 'none';
+      modal.dataset.current = '';
+      clearInterval(window._iceTimer);
+      timerDisplay.textContent = '';
+    }
+    closeModal.addEventListener('click', closeModalFn);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModalFn(); });
+
+    // share (simple) — copy text to clipboard
+    function shareGame(game){
+      const text = `${game.name} — ${game.short}\n玩法：\n${game.rules.split('\n').slice(0,3).join('\n')}\n（更多遊戲在 This Hit the Ice Cold）`;
+      navigator.clipboard?.writeText(text).then(()=>{
+        alert('已複製遊戲簡述到剪貼簿，貼給朋友吧！');
+      }).catch(()=>{ alert('無法自動複製，請手動複製遊戲資訊。') });
+    }
+
+    // Random pick
+    document.getElementById('randomBtn').addEventListener('click', ()=>{
+      const pick = GAMES[Math.floor(Math.random()*GAMES.length)];
+      openModal(pick);
+    });
+
+    // Timer (basic countdown) — asks for minutes, common for many games
+    startTimer.addEventListener('click', ()=>{
+      const gameId = modal.dataset.current;
+      if(!gameId) return alert('請先選擇一個遊戲');
+      let minutes = prompt('請輸入計時分鐘數（預設 1 分鐘）', '1');
+      minutes = Math.max(0, parseInt(minutes) || 1);
+      let seconds = minutes * 60;
+      timerDisplay.textContent = formatTime(seconds);
+      clearInterval(window._iceTimer);
+      window._iceTimer = setInterval(()=>{
+        seconds--;
+        timerDisplay.textContent = formatTime(seconds);
+        if(seconds<=0){
+          clearInterval(window._iceTimer);
+          timerDisplay.textContent = '時間到！';
+          // gentle alert
+          try{ new Audio().play().catch(()=>{}); }catch(e){}
+        }
+      },1000)
+    });
+
+    function formatTime(s){
+      if(s <= 0) return '00:00';
+      const m = Math.floor(s/60).toString().padStart(2,'0');
+      const sec = (s%60).toString().padStart(2,'0');
+      return `${m}:${sec}`;
+    }
+
+    // Keyboard accessibility: close modal with Escape
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape') closeModalFn();
+    });
+
+    // small enhancement: remember last search in sessionStorage
+    window.addEventListener('beforeunload', ()=>{
+      sessionStorage.setItem('ice_search', qInput.value);
+      sessionStorage.setItem('ice_players', playerFilter.value);
+    });
+    window.addEventListener('load', ()=>{
+      qInput.value = sessionStorage.getItem('ice_search') || '';
+      playerFilter.value = sessionStorage.getItem('ice_players') || 'any';
+      applyFilters();
+    });
+  </script>
+</body>
+</html>
